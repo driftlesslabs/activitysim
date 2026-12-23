@@ -1,0 +1,21 @@
+name: macOS Testing
+
+on:
+  # Test the default branch nightly. Use manual dispatch to check a branch.
+  schedule:
+    - cron: "23 8 * * *"
+  workflow_dispatch:
+
+jobs:
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    env:
+      UV_PYTHON: ${{ matrix.python-version }}
+    name: macOS-py${{ matrix.python-version }}
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/test-cross-platform

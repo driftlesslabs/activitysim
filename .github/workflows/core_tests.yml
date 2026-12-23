@@ -83,90 +83,21 @@ jobs:
           uv run pytest --pyargs activitysim.examples.test
 
 
+  # macOS runs separately in macos_tests.yml so runner shortages cannot
+  # fail the PR or push checks before any tests run.
   cross-platform:
-    # also test foundation cross platforms, but do not require a successful
-    # completion before starting regional model tests
     needs: foundation
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: macos-latest
-            label: macOS
-            python-version: "3.11"
-
-          - os: macos-latest
-            label: macOS
-            python-version: "3.12"
-
-          - os: macos-latest
-            label: macOS
-            python-version: "3.13"
-
-          - os: windows-latest
-            label: win-64
-            python-version: "3.11"
-
-          - os: windows-latest
-            label: win-64
-            python-version: "3.12"
-
-          - os: windows-latest
-            label: win-64
-            python-version: "3.13"
-
-    defaults:
-      run:
-        shell: bash -l {0}
-
+        python-version: ["3.11", "3.12", "3.13"]
     env:
       UV_PYTHON: ${{ matrix.python-version }}
-    name: ${{ matrix.label }}-py${{ matrix.python-version }}
-    runs-on: ${{ matrix.os }}
+    name: win-64-py${{ matrix.python-version }}
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: "Set up Python"
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v10.3.1
-        with:
-          version: "0.13.4"
-          enable-cache: true
-          cache-dependency-glob: "uv.lock"
-
-      - name: Install activitysim
-        run: |
-          uv sync --locked
-
-      - name: Lint with Black
-        run: |
-          # stop the build if there are problems
-          uv run black --check --diff .
-
-      - name: Test activitysim.core
-        run: |
-          uv run pytest --pyargs activitysim.core
-
-      - name: Test activitysim.abm.models
-        run: |
-          uv run pytest --pyargs activitysim.abm.models
-
-      - name: Test activitysim.abm.test
-        run: |
-          uv run pytest --pyargs activitysim.abm.test
-
-      - name: Test activitysim.cli
-        run: |
-          uv run pytest --pyargs activitysim.cli
-
-      - run: uv run pytest test/test_skim_name_conflicts.py
-      - run: uv run pytest test/random_seed/test_random_seed.py
-      - run: uv run pytest test/skip_failed_choices/test_skip_failed_choices.py
-      - run: uv run pytest test/trace_id/test_trace_id.py
+      - uses: ./.github/actions/test-cross-platform
 
   builtin_regional_models:
     needs: foundation

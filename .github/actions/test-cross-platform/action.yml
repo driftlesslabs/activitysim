@@ -1,0 +1,56 @@
+name: Cross-platform tests
+description: Run the Windows and macOS test suite using the caller's UV_PYTHON.
+runs:
+  using: composite
+  steps:
+    - name: "Set up Python"
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ env.UV_PYTHON }}
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v10.3.1
+      with:
+        version: "0.13.4"
+        enable-cache: true
+        cache-dependency-glob: "uv.lock"
+
+    - name: Install activitysim
+      shell: bash -l {0}
+      run: |
+        uv sync --locked
+
+    - name: Lint with Black
+      shell: bash -l {0}
+      run: |
+        # stop the build if there are problems
+        uv run black --check --diff .
+
+    - name: Test activitysim.core
+      shell: bash -l {0}
+      run: |
+        uv run pytest --pyargs activitysim.core
+
+    - name: Test activitysim.abm.models
+      shell: bash -l {0}
+      run: |
+        uv run pytest --pyargs activitysim.abm.models
+
+    - name: Test activitysim.abm.test
+      shell: bash -l {0}
+      run: |
+        uv run pytest --pyargs activitysim.abm.test
+
+    - name: Test activitysim.cli
+      shell: bash -l {0}
+      run: |
+        uv run pytest --pyargs activitysim.cli
+
+    - shell: bash -l {0}
+      run: uv run pytest test/test_skim_name_conflicts.py
+    - shell: bash -l {0}
+      run: uv run pytest test/random_seed/test_random_seed.py
+    - shell: bash -l {0}
+      run: uv run pytest test/skip_failed_choices/test_skip_failed_choices.py
+    - shell: bash -l {0}
+      run: uv run pytest test/trace_id/test_trace_id.py
